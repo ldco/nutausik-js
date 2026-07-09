@@ -1,4 +1,5 @@
 import { LRUCache } from 'lru-cache'
+import { DuckDuckGoProvider } from './duckduckgo.js'
 
 const cache = new LRUCache<string, { title: string; url: string; snippet: string }[]>({ max: 500, ttl: 1000 * 60 * 60 })
 let context = ''
@@ -8,27 +9,13 @@ export function setContext(v: string): void { context = v }
 export function clearContext(): void { context = '' }
 export function clearCache(): void { cache.clear() }
 
+const ddg = new DuckDuckGoProvider()
+
 export async function searchWeb(query: string, max = 5): Promise<{ title: string; url: string; snippet: string }[]> {
   const cached = cache.get(query)
   if (cached) return cached.slice(0, max)
 
-  const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
-  })
-  const html = await response.text()
-  const results: { title: string; url: string; snippet: string }[] = []
-  const linkRe = /<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/gi
-  const snippetRe = /<a[^>]*class="result__snippet"[^>]*>([^<]*)<\/a>/gi
-  const snippets: string[] = []
-  let m: RegExpExecArray | null
-  while ((m = snippetRe.exec(html)) !== null) snippets.push(m[1]?.replace(/<[^>]*>/g, '').trim() ?? '')
-  let i = 0
-  while ((m = linkRe.exec(html)) !== null && i < max) {
-    if (m[1] && !m[1].includes('duckduckgo.com')) {
-      results.push({ title: m[2]?.replace(/<[^>]*>/g, '').trim() ?? '', url: m[1], snippet: snippets[i] ?? '' })
-      i++
-    }
-  }
+  const results = await ddg.search(query, { count: max })
   cache.set(query, results)
   return results
 }
