@@ -6,7 +6,7 @@ export class DuckDuckGoProvider implements SearchProvider {
     try {
       // Use lite endpoint — doesn't trigger CAPTCHA
       const response = await fetch(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NoCowboy/1.0)' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' },
       })
       const html = await response.text()
 
