@@ -41,7 +41,7 @@ export function eventsByEntity(be: SQLiteBackend, entityType: string, entityId: 
 }
 
 export function findProjectDir(be: SQLiteBackend): string {
-  return be.dbPath.replace('/\.nutausik/nutausik.db', '')
+  return be.dbPath.replace('/.nutausik/nutausik.db', '')
 }
 
 export function dbSize(be: SQLiteBackend): { pageCount: number; pageSize: number } {

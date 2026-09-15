@@ -1,5 +1,6 @@
+import { existsSync, mkdirSync } from 'fs'
 import Database from 'better-sqlite3'
-import { isNutausikProject, findProjectRoot, loadConfig } from '../config.js'
+import { isNutausikProject, findProjectRoot, nutausikDir, loadConfig } from '../config.js'
 import { initFreshSchema } from '../backend/init.js'
 import { ftsSearch } from '../backend/fts.js'
 import type { SQLiteBackend } from '../backend/database.js'
@@ -24,10 +25,17 @@ import { emitReceipt } from '../verify/receipt-emit.js'
 import { checkReceiptStructure, checkReceiptSignature } from '../verify/receipt-check.js'
 
 
-function openBackend(): SQLiteBackend {
-  const dir = process.cwd()
-  if (!isNutausikProject(dir)) throw new Error('Not a nutausik project')
-  const dbPath = findProjectRoot(dir) + '/\.nutausik/nutausik.db'
+function openBackend(projectDir?: string): SQLiteBackend {
+  const dir = projectDir ?? process.cwd()
+  if (!isNutausikProject(dir)) {
+    // Auto-init if project dir provided
+    if (projectDir) {
+      const nd = nutausikDir(projectDir)
+      if (!existsSync(nd)) mkdirSync(nd, { recursive: true })
+    }
+    if (!isNutausikProject(dir)) throw new Error('Not a nutausik project')
+  }
+  const dbPath = findProjectRoot(dir) + '/.nutausik/nutausik.db'
   const db = new Database(dbPath, { timeout: 10_000 })
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
@@ -69,7 +77,8 @@ function taskFields(args: Record<string, unknown>): Record<string, unknown> {
 }
 
 export async function toolHandler(name: string, args: Record<string, unknown>): Promise<string> {
-  const be = openBackend()
+  const projectDir = (args.projectDir as string) || process.env.NUTAUSIK_PROJECT_DIR
+  const be = openBackend(projectDir)
   try {
     const result = await dispatch(name, args, be)
     return result

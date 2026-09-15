@@ -1,5 +1,6 @@
 import { buildReceipt, canonicalBytes, type Receipt } from '../crypto/receipt.js'
 import { sign } from '../crypto/ed25519.js'
+import { projectKeypair } from '../crypto/keys.js'
 import type { SQLiteBackend } from '../backend/database.js'
 import * as crud from '../backend/crud.js'
 
@@ -15,12 +16,9 @@ export function emitReceipt(be: SQLiteBackend, taskSlug: string, scope: string, 
   // Sign with project key if available
   let signature: string | null = null
   try {
-    const { projectKeypair } = require('../crypto/keys.js')
-    const kp = projectKeypair()
-    if (kp) {
-      const sig = sign(kp.secretKey, bytes)
-      signature = Buffer.from(sig).toString('hex')
-    }
+    const kp = projectKeypair(process.cwd())
+    const sig = sign(kp.seed, bytes)
+    signature = Buffer.from(sig).toString('hex')
   } catch { /* no key available, emit unsigned */ }
 
   crud.metaSet(be, `receipt:${taskSlug}:${ranAt}`, JSON.stringify({ receipt, signature }))

@@ -29,6 +29,8 @@ export function contextInject(be: SQLiteBackend): string {
       blocks.push(`  Plan steps:`)
       steps.forEach((s: string, i: number) => blocks.push(`    ${i + 1}. ${s}`))
     }
+  } else {
+    blocks.push('No active task.')
   }
 
   // ── TODO: Planning tasks ─────────────────────────────────────

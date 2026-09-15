@@ -26,7 +26,7 @@ export function findProjectRoot(startDir?: string): string {
     dir = parent
   }
   throw new ConfigError(
-    `No \.nutausik/ directory found. Run 'tausik init' first.`
+    `No .nutausik/ directory found. Run 'tausik init' first.`
   )
 }
 

@@ -3,6 +3,7 @@ import * as crud from '../backend/crud.js'
 import { ServiceError, utcnowIso, safeSingleLine } from '../utils/helpers.js'
 import { validateSlug, validateTaskAddInputs, validateContent } from './validation.js'
 import { runVerifyForTask } from './verification.js'
+import type { VerificationResult } from '../types/index.js'
 
 const LIFECYCLE_TRANSITIONS: Record<string, string[]> = {
   planning: ['active'],
@@ -122,24 +123,45 @@ export async function taskDone(be: SQLiteBackend, slug: string, acVerified = fal
 
   requireStatusTransition(task.status, 'done')
 
-  // Phase 4: Auto-verification loop
-  // When acVerified is false, auto-run verification if no recent cache hit
-  let verificationResult: { ok: boolean; blocking_failures: Array<{ gate: string; severity: string; files: string[]; output: string }>; warnings: string[]; cache_status: string } | null = null
+  // Phase 4: Auto-verification loop (QG-2)
+  // QG-2 promises evidence for every acceptance criterion. A recent successful
+  // verification run for this task is itself evidence (verificationResult stays
+  // null, cache_status becomes 'manual'). Otherwise the task MUST declare
+  // relevant_files and pass the verify pipeline — an empty relevant_files list,
+  // or a pipeline that ran zero gates, is NOT evidence.
+  let verificationResult: VerificationResult | null = null
   if (!acVerified) {
     if (!crud.hasRecentVerification(be, slug)) {
-      // Auto-run verification synchronously (verify pipeline is fast for filesystem checks)
+      const raw = task.relevant_files || '[]'
+      let files: string[] = []
       try {
-        // Use a minimal verify — check relevant files for the task
-        const raw = task.relevant_files || '[]'
-        let files: string[] = []
-        try { files = JSON.parse(raw); if (!Array.isArray(files)) files = [] } catch { /* ignore */ }
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) files = parsed.map(String)
+      } catch { /* ignore malformed relevant_files */ }
+
+      if (files.length === 0) {
+        throw new ServiceError(
+          `QG-2 BLOCKED: Task '${slug}' has no relevant_files and no evidence of work.\n` +
+          `  QG-2 requires evidence for every acceptance criterion. Either:\n` +
+          `    1. Declare the changed files and verify them:\n` +
+          `       task_update('${slug}', relevant_files='["src/foo.ts"]')\n` +
+          `       verify --task ${slug}\n` +
+          `    2. Or complete with an explicit override: task_done('${slug}', ac_verified=true).`
+        )
+      }
+
+      try {
         verificationResult = await runVerifyForTask(be, slug, files)
       } catch (e) {
         verificationResult = {
           ok: false,
+          task_slug: slug,
+          gates: [],
           blocking_failures: [{ gate: 'auto-verify', severity: 'block', files: [], output: `Auto-verify error: ${e}` }],
           warnings: [],
           cache_status: 'disabled',
+          files_hash: null,
+          ran_at: new Date().toISOString(),
         }
       }
 
@@ -149,6 +171,14 @@ export async function taskDone(be: SQLiteBackend, slug: string, acVerified = fal
           `QG-2 BLOCKED: Task '${slug}' verification failed (auto-verify).\n` +
           `Blocking failures:\n${failList}\n\n` +
           `Fix the issues or use ac_verified=true to override.`
+        )
+      }
+
+      if (verificationResult.gates.length === 0) {
+        throw new ServiceError(
+          `QG-2 BLOCKED: Task '${slug}' ran zero verification gates — no evidence was produced.\n` +
+          `  relevant_files: ${JSON.stringify(files)}\n` +
+          `  Declare files that map to a known stack's gates, or complete with ac_verified=true.`
         )
       }
     }

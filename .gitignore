@@ -95,3 +95,6 @@ packages/nutausik/coverage/
 packages/nutausik/dist/
 packages/nutausik/node_modules/
 node_modules/.vite/
+
+# bun lockfile — this repo uses npm (package-lock.json)
+bun.lock

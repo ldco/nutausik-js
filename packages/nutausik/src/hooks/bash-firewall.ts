@@ -11,7 +11,7 @@ const BLOCKED_PATTERNS: [RegExp, string][] = [
   [/DROP TABLE/i, 'SQL table drop'],
   [/DROP DATABASE/i, 'SQL database drop'],
   [/TRUNCATE TABLE/i, 'SQL table truncate'],
-  [/:\(\)\{\|:&\};\:/, 'Fork bomb'],
+  [/:\(\)\{\|:&\};:/, 'Fork bomb'],
   [/mkfs\./, 'Filesystem format'],
   [/dd if=\/dev\/zero/, 'Disk wipe'],
   [/> \/dev\/sda/, 'Disk overwrite'],

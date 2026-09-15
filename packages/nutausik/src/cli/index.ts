@@ -22,7 +22,7 @@ function openBackend(projectDir?: string): SQLiteBackend {
     console.log('Not a nutausik project. Run `nutausik init` first.')
     process.exit(1)
   }
-  const dbPath = findProjectRoot(dir) + '/\.nutausik/nutausik.db'
+  const dbPath = findProjectRoot(dir) + '/.nutausik/nutausik.db'
   const db = new Database(dbPath, { timeout: 10_000 })
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
@@ -97,7 +97,6 @@ export function main(): void {
         fields.acceptanceCriteria = fields.acceptance
         delete fields.acceptance
       }
-      if (fields.goal !== undefined) fields.goal = fields.goal
       const result = serviceTask.taskAdd(be, slug, title, fields)
       be.close()
       console.log(result)
@@ -493,6 +492,54 @@ export function main(): void {
         console.log(m.loopClose(be, opts.slug))
         be.close()
       })
+    })
+
+  // ── turso ──────────────────────────────────────────────────────
+  const turso = program.command('turso')
+    .description('Turso remote sync management')
+
+  turso.command('setup')
+    .description('Configure Turso remote sync')
+    .requiredOption('-u, --url <url>', 'Turso database URL (e.g. libsql://my-org.turso.io)')
+    .requiredOption('-t, --token <token>', 'Turso auth token')
+    .option('-i, --interval <seconds>', 'Sync interval in seconds', '300')
+    .action((opts) => {
+      import('../sync/turso-sync.js').then((m) => {
+        m.tursoSetup(opts.url, opts.token, parseInt(opts.interval))
+        console.log('Turso configured.')
+        console.log(`  URL: ${opts.url}`)
+        console.log(`  Sync interval: ${opts.interval}s`)
+      })
+    })
+
+  turso.command('sync')
+    .description('Sync local data with Turso remote')
+    .action(async () => {
+      const { tursoSync } = await import('../sync/turso-sync.js')
+      console.log('Syncing with Turso...')
+      const result = await tursoSync()
+      if (result.ok) {
+        console.log(`Sync complete: ${result.pushed} pushed, ${result.pulled} pulled, ${result.conflicts} conflicts`)
+      } else {
+        console.error('Sync failed:')
+        result.errors.forEach(e => console.error(`  - ${e}`))
+        process.exit(1)
+      }
+    })
+
+  turso.command('status')
+    .description('Show Turso sync status')
+    .action(async () => {
+      const { tursoStatus } = await import('../sync/turso-sync.js')
+      const status = tursoStatus()
+      if (status.configured) {
+        console.log(`Turso: configured`)
+        console.log(`  URL: ${status.url}`)
+        console.log(`  Last sync: ${status.syncedAt ?? 'never'}`)
+      } else {
+        console.log('Turso: not configured.')
+        console.log('  Run `tausik turso setup` to configure.')
+      }
     })
 
   program.parse(process.argv)

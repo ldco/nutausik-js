@@ -12,9 +12,9 @@ export function runConformanceCheck(projectDir: string): ConformanceIssue[] {
 
   issues.push(checkFile(projectDir, 'AGENTS.md', 'AGENTS.md exists'))
   issues.push(checkFile(projectDir, 'CLAUDE.md', 'CLAUDE.md exists'))
-  issues.push(checkDir(projectDir, '.nutausik', '\.nutausik/ directory exists'))
-  issues.push(checkConfig(projectDir, '\.nutausik/config.json', 'config.json exists'))
-  issues.push(checkConfig(projectDir, '\.nutausik/nutausik.db', 'nutausik.db exists'))
+  issues.push(checkDir(projectDir, '.nutausik', '.nutausik/ directory exists'))
+  issues.push(checkConfig(projectDir, '.nutausik/config.json', 'config.json exists'))
+  issues.push(checkConfig(projectDir, '.nutausik/nutausik.db', 'nutausik.db exists'))
 
   return issues
 }

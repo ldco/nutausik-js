@@ -90,34 +90,35 @@ describe('taskDone — QG-2', () => {
   beforeEach(() => { be = createBE() })
   afterEach(() => be.close())
 
-  it('closes a task with ac_verified=true', () => {
+  it('closes a task with ac_verified=true', async () => {
     task.taskAdd(be, 'my-task', 'My Task', { goal: 'Do it', acceptanceCriteria: 'Works' })
     task.taskStart(be, 'my-task')
-    const result = task.taskDone(be, 'my-task', true)
+    const result = await task.taskDone(be, 'my-task', true)
     expect(result.ok).toBe(true)
     const t = crud.taskGet(be, 'my-task')!
     expect(t.status).toBe('done')
   })
 
-  it('blocks QG-2 without ac_verified', () => {
+  it('blocks QG-2 without ac_verified', async () => {
     task.taskAdd(be, 'my-task', 'My Task', { goal: 'Do it', acceptanceCriteria: 'Works' })
     task.taskStart(be, 'my-task')
-    expect(() => task.taskDone(be, 'my-task', false)).toThrow(/QG-2 BLOCKED/)
+    // No relevant_files => no evidence => QG-2 must block.
+    await expect(task.taskDone(be, 'my-task', false)).rejects.toThrow(/QG-2 BLOCKED/)
   })
 
-  it('returns done report with warnings for missing fields', () => {
+  it('returns done report with warnings for missing fields', async () => {
     task.taskAdd(be, 'my-task', 'My Task', { goal: 'Do it', acceptanceCriteria: 'Works' })
     task.taskStart(be, 'my-task')
-    const result = task.taskDone(be, 'my-task', true)
+    const result = await task.taskDone(be, 'my-task', true)
     expect(result.ok).toBe(true)
     expect(result.warnings).toContain('Task has no plan defined.')
   })
 
-  it('is idempotent on already done task', () => {
+  it('is idempotent on already done task', async () => {
     task.taskAdd(be, 'my-task', 'My Task', { goal: 'G', acceptanceCriteria: 'AC' })
     task.taskStart(be, 'my-task')
-    task.taskDone(be, 'my-task', true)
-    const result = task.taskDone(be, 'my-task', true)
+    await task.taskDone(be, 'my-task', true)
+    const result = await task.taskDone(be, 'my-task', true)
     expect(result.warnings).toEqual([])
   })
 })
@@ -131,9 +132,9 @@ describe('task lifecycle transitions', () => {
   })
   afterEach(() => be.close())
 
-  it('blocks: done from planning', () => {
+  it('blocks: done from planning', async () => {
     task.taskAdd(be, 't2', 'T2')
-    expect(() => task.taskDone(be, 't2', true)).toThrow(/Cannot transition/)
+    await expect(task.taskDone(be, 't2', true)).rejects.toThrow(/Cannot transition/)
   })
 
   it('blocks: review from planning', () => {
@@ -141,12 +142,12 @@ describe('task lifecycle transitions', () => {
     expect(() => task.taskReview(be, 't2')).toThrow(/Cannot transition/)
   })
 
-  it('allows: active → blocked → active → done', () => {
+  it('allows: active → blocked → active → done', async () => {
     task.taskBlock(be, 't1')
     expect(crud.taskGet(be, 't1')!.status).toBe('blocked')
     task.taskUnblock(be, 't1')
     expect(crud.taskGet(be, 't1')!.status).toBe('active')
-    task.taskDone(be, 't1', true)
+    await task.taskDone(be, 't1', true)
     expect(crud.taskGet(be, 't1')!.status).toBe('done')
   })
 })

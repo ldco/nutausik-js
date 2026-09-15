@@ -3,6 +3,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
+  ListPromptsRequestSchema,
+  GetPromptRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 
 export interface Tool {
@@ -13,11 +15,12 @@ export interface Tool {
 
 export { TOOLS } from './tools.js'
 export { toolHandler } from './handlers.js'
+export { PROMPTS, promptHandler } from './prompts.js'
 
 export async function startMcpServer(): Promise<void> {
   const server = new Server(
     { name: 'nutausik', version: '0.2.0' },
-    { capabilities: { tools: {} } },
+    { capabilities: { tools: {}, prompts: {} } },
   )
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -43,6 +46,19 @@ export async function startMcpServer(): Promise<void> {
         isError: true,
       }
     }
+  })
+
+  // ── Prompt capability ──────────────────────────────────────────
+  server.setRequestHandler(ListPromptsRequestSchema, async () => {
+    const { PROMPTS } = await import('./prompts.js')
+    return { prompts: PROMPTS }
+  })
+
+  server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+    const { promptHandler } = await import('./prompts.js')
+    const { name, arguments: args } = request.params
+    const result = await promptHandler(name, args ?? {})
+    return result
   })
 
   const transport = new StdioServerTransport()
