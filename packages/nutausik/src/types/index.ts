@@ -1,4 +1,6 @@
-export const NUTAUSIK_VERSION = '0.1.0'
+// Re-exported from the single source of truth in src/version.ts — a second
+// hardcoded copy here had already drifted to 0.1.0.
+export { NUTAUSIK_VERSION } from '../version.js'
 
 // ── DB Schema ─────────────────────────────────────────────────────────
 export const SCHEMA_VERSION = 37

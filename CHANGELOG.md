@@ -11,6 +11,32 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Agent vs Skill distinction — Skills load temporarily, agents run full sessions. Documentation is a skill, not an agent.
 _Nothing yet — next changes land here._
 
+## [0.3.0] — 2026-09-15 (Health Restore)
+
+Health restoration for the TypeScript port: the test suite, the lint gate and
+the version truth are green again, the Turso-sync + MCP-prompts work that landed
+untested in the auto-wiring release is now covered, and the run genuinely exits 0.
+
+### Added
+- **MCP Prompts capability** — the `dream`, `memory` and `context_inject` prompts are served over the MCP prompts API (`src/mcp/prompts.ts`); integration coverage in `tests/integration/mcp/prompts.test.ts`.
+- **Turso sync tests** — `turso setup`/`status`/`sync` (`src/sync/turso-sync.ts`) now has local-config write and unconfigured-error-path unit coverage in `tests/unit/sync/turso-sync.test.ts`.
+- **Real lint config** — `eslint.config.js` (flat config) makes `npm run lint` an actual gate over `src/` again.
+
+### Fixed
+- **QG-2 evidence gate hole** — auto-verify with an empty `relevant_files` list could close a task without evidence. It now raises QG-2 BLOCKED when no files are declared and no recent verification exists, and also when the pipeline ran zero gates.
+- **`context_inject` lost its "No active task." marker** in the auto-wiring refactor — restored, so an empty board renders correctly again.
+- **Bugs the new lint config exposed**:
+  - `renar/conformance.ts` — `.nutausik/...` paths contained a literal backslash, so `existsSync(join(dir, path))` was always false and the conformance check could never pass.
+  - `verify/receipt-emit.ts` — `require()` inside an ESM module silently threw, so receipts were never signed; `projectKeypair()` was called with the wrong arity and read `kp.secretKey` (the API returns `kp.seed`).
+  - Dead self-assignment in the CLI and useless regex escapes across seven files.
+- **`npm test` exited 1 despite 0 failing tests** — the CLI/MCP/hook integration tests spawned subprocesses with `execSync`, which blocks the vitest worker's event loop and starves the RPC channel until a pending `onTaskUpdate` (birpc, 60s) times out. All spawning now goes through the async `child_process` API (`tests/helpers/cli.ts`); the worker stays responsive and the run exits 0. Not masked with `dangerouslyIgnoreUnhandledErrors`.
+- **Version drift** — `src/types/index.ts` carried a second, hardcoded `NUTAUSIK_VERSION` (already stale at `0.1.0`); it now re-exports the single source of truth in `src/version.ts`, and the MCP server reports that constant instead of a hardcoded string.
+
+### Internal
+- **`tsx` is a devDependency** — CLI/hook integration tests no longer re-resolve it via `npx` on every spawn (which had caused integration timeouts).
+- **`testTimeout` raised to 30s** — integration suites that legitimately spawn many subprocesses no longer trip the per-test timeout.
+- **504 tests / 47 files green** (was 488/45).
+
 ## [0.2.0] — 2026-07-04 (Session Auto-Wiring)
 
 ### Added

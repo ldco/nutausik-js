@@ -6,6 +6,7 @@ import {
   ListPromptsRequestSchema,
   GetPromptRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
+import { NUTAUSIK_VERSION } from '../version.js'
 
 export interface Tool {
   name: string
@@ -19,7 +20,7 @@ export { PROMPTS, promptHandler } from './prompts.js'
 
 export async function startMcpServer(): Promise<void> {
   const server = new Server(
-    { name: 'nutausik', version: '0.2.0' },
+    { name: 'nutausik', version: NUTAUSIK_VERSION },
     { capabilities: { tools: {}, prompts: {} } },
   )
 

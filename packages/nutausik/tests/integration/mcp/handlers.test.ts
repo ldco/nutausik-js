@@ -1,35 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { execSync } from 'node:child_process'
+import { CLI, runShell } from '../../helpers/cli.js'
 
 const PROJECT = process.cwd()
 let tmpDir: string
 
-function initProject(): void {
-  execSync(`tsx ${PROJECT}/src/cli/index.ts init --name mcp-test`, {
-    cwd: tmpDir, encoding: 'utf-8', timeout: 10_000,
-  })
-}
-
-// ── Named tests that exercise toolHandler via subprocess ─────────
-
-function mcpCall(tool: string, args: Record<string, unknown>): { stdout: string; exitCode: number } {
-  const stdin = JSON.stringify({ tool_name: tool, tool_input: args })
-  try {
-    const stdout = execSync(`tsx ${PROJECT}/src/mcp/index.ts`, {
-      cwd: tmpDir, input: stdin, encoding: 'utf-8', timeout: 10_000,
-      env: { ...process.env },
-    }).trim()
-    return { stdout, exitCode: 0 }
-  } catch (e: unknown) {
-    const err = e as { stdout: string; stderr: string; status: number }
-    return {
-      stdout: (err.stdout ?? '').trim(),
-      exitCode: err.status ?? 1,
-    }
-  }
+async function initProject(): Promise<void> {
+  const r = await runShell(`${CLI} init --name mcp-test`, { cwd: tmpDir, timeout: 20_000 })
+  if (r.exitCode !== 0) throw new Error(`init failed: ${r.stderr || r.stdout}`)
 }
 
 // Use toolHandler directly via subprocess with JSON commands
@@ -46,9 +26,9 @@ function viaHandler(tool: string, args: Record<string, unknown>): Promise<string
 }
 
 describe('MCP — health & diagnostics', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-test-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -75,9 +55,9 @@ describe('MCP — health & diagnostics', () => {
 })
 
 describe('MCP — task lifecycle', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-task-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -204,9 +184,9 @@ describe('MCP — task lifecycle', () => {
 })
 
 describe('MCP — epic & story management', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-epic-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -231,9 +211,9 @@ describe('MCP — epic & story management', () => {
 })
 
 describe('MCP — memory & knowledge', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-mem-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -267,9 +247,9 @@ describe('MCP — memory & knowledge', () => {
 })
 
 describe('MCP — gates & verify', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-gate-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -306,9 +286,9 @@ describe('MCP — gates & verify', () => {
 })
 
 describe('MCP — config & roles', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-cfg-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -334,9 +314,9 @@ describe('MCP — config & roles', () => {
 })
 
 describe('MCP — search', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-srch-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -365,9 +345,9 @@ describe('MCP — search', () => {
 })
 
 describe('MCP — explore', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-expl-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -380,9 +360,9 @@ describe('MCP — explore', () => {
 })
 
 describe('MCP — web search (stub)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-web-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -402,9 +382,9 @@ describe('MCP — web search (stub)', () => {
 })
 
 describe('MCP — receipts & keys', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-krp-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -422,9 +402,9 @@ describe('MCP — receipts & keys', () => {
 })
 
 describe('MCP — skills & stacks', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-ss-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
@@ -445,9 +425,9 @@ describe('MCP — skills & stacks', () => {
 })
 
 describe('MCP — error handling', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-err-'))
-    initProject()
+    await initProject()
   })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 

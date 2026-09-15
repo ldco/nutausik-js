@@ -1,30 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { execSync } from 'node:child_process'
-import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve, dirname } from 'node:path'
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
+import { HOOKS_DIR, runShellWithInput, tsxCommand, type RunResult } from '../../helpers/cli.js'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const PROJECT_ROOT = resolve(__dirname, '..', '..', '..')
-const HOOK_DIR = `${PROJECT_ROOT}/src/hooks`
-
-function run(hook: string, stdin: string, cwd: string, env?: Record<string, string>): { stdout: string; stderr: string; exitCode: number } {
-  try {
-    const stdout = execSync(`tsx ${HOOK_DIR}/${hook}`, {
-      cwd, input: stdin, encoding: 'utf-8', timeout: 10_000,
-      env: { ...process.env, ...env },
-    }).trim()
-    return { stdout, stderr: '', exitCode: 0 }
-  } catch (e: unknown) {
-    const err = e as { stdout: string; stderr: string; status: number }
-    return {
-      stdout: (err.stdout ?? '').trim(),
-      stderr: (err.stderr ?? '').trim(),
-      exitCode: err.status ?? 1,
-    }
-  }
+function run(hook: string, stdin: string, cwd: string, env?: Record<string, string>): Promise<RunResult> {
+  return runShellWithInput(tsxCommand(join(HOOKS_DIR, hook)), {
+    cwd, input: stdin, env, timeout: 20_000,
+  })
 }
 
 function initDb(tmpDir: string): void {
@@ -75,25 +59,25 @@ describe('hooks/common.ts', () => {
 
   it('isNutausikProject returns true when .nutausik exists', async () => {
     mkdirSync(join(tmpDir, '.nutausik'))
-    const { isNutausikProject } = await import(`${HOOK_DIR}/common.js`)
+    const { isNutausikProject } = await import(`${HOOKS_DIR}/common.js`)
     expect(isNutausikProject(tmpDir)).toBe(true)
   })
 
   it('isNutausikProject returns false without .nutausik', async () => {
-    const { isNutausikProject } = await import(`${HOOK_DIR}/common.js`)
+    const { isNutausikProject } = await import(`${HOOKS_DIR}/common.js`)
     expect(isNutausikProject(tmpDir)).toBe(false)
   })
 
   it('hasActiveTask returns true when active task exists', async () => {
     initDb(tmpDir)
     addActiveTask(tmpDir)
-    const { hasActiveTask } = await import(`${HOOK_DIR}/common.js`)
+    const { hasActiveTask } = await import(`${HOOKS_DIR}/common.js`)
     expect(hasActiveTask(join(tmpDir, '.nutausik', 'nutausik.db'))).toBe(true)
   })
 
   it('hasActiveTask returns false without active task', async () => {
     initDb(tmpDir)
-    const { hasActiveTask } = await import(`${HOOK_DIR}/common.js`)
+    const { hasActiveTask } = await import(`${HOOKS_DIR}/common.js`)
     expect(hasActiveTask(join(tmpDir, '.nutausik', 'nutausik.db'))).toBe(false)
   })
 })
@@ -103,34 +87,34 @@ describe('hooks/task-gate.ts', () => {
   beforeEach(() => { tmpDir = mkdtempSync(join(tmpdir(), 'hook-task-gate-')) })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
-  it('AC-7.1: blocks Write when no active task (exit 2)', () => {
+  it('AC-7.1: blocks Write when no active task (exit 2)', async () => {
     initDb(tmpDir)
-    const r = run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
+    const r = await run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
     expect(r.exitCode).toBe(2)
     expect(r.stderr).toContain('No active task')
   })
 
-  it('allows Write when active task exists', () => {
+  it('allows Write when active task exists', async () => {
     initDb(tmpDir)
     addActiveTask(tmpDir)
-    const r = run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
+    const r = await run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('allows non-Write/Edit tools', () => {
+  it('allows non-Write/Edit tools', async () => {
     initDb(tmpDir)
-    const r = run('task-gate.ts', hookStdin('Bash', { command: 'ls' }), tmpDir)
+    const r = await run('task-gate.ts', hookStdin('Bash', { command: 'ls' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('AC-7.2: NUTAUSIK_SKIP_HOOKS bypasses check', () => {
+  it('AC-7.2: NUTAUSIK_SKIP_HOOKS bypasses check', async () => {
     initDb(tmpDir)
-    const r = run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
+    const r = await run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
     expect(r.exitCode).toBe(0)
   })
 
-  it('skips non-nutausik projects', () => {
-    const r = run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
+  it('skips non-nutausik projects', async () => {
+    const r = await run('task-gate.ts', hookStdin('Write', { filePath: '/tmp/test.ts' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 })
@@ -140,35 +124,35 @@ describe('hooks/bash-firewall.ts', () => {
   beforeEach(() => { tmpDir = mkdtempSync(join(tmpdir(), 'hook-bash-')) })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
-  it('AC-7.4: blocks rm -rf / (exit 2)', () => {
-    const r = run('bash-firewall.ts', hookStdin('Bash', { command: 'rm -rf /' }), tmpDir)
+  it('AC-7.4: blocks rm -rf / (exit 2)', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Bash', { command: 'rm -rf /' }), tmpDir)
     expect(r.exitCode).toBe(2)
     expect(r.stderr).toContain('Recursive delete')
   })
 
-  it('blocks DROP TABLE', () => {
-    const r = run('bash-firewall.ts', hookStdin('Bash', { command: 'DROP TABLE users;' }), tmpDir)
+  it('blocks DROP TABLE', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Bash', { command: 'DROP TABLE users;' }), tmpDir)
     expect(r.exitCode).toBe(2)
     expect(r.stderr).toContain('SQL table drop')
   })
 
-  it('AC-7.5: allows safe commands', () => {
-    const r = run('bash-firewall.ts', hookStdin('Bash', { command: 'ls -la' }), tmpDir)
+  it('AC-7.5: allows safe commands', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Bash', { command: 'ls -la' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('allows non-Bash tools', () => {
-    const r = run('bash-firewall.ts', hookStdin('Write', { filePath: 'file.ts' }), tmpDir)
+  it('allows non-Bash tools', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Write', { filePath: 'file.ts' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('skips with NUTAUSIK_SKIP_HOOKS=1', () => {
-    const r = run('bash-firewall.ts', hookStdin('Bash', { command: 'rm -rf /' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
+  it('skips with NUTAUSIK_SKIP_HOOKS=1', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Bash', { command: 'rm -rf /' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
     expect(r.exitCode).toBe(0)
   })
 
-  it('does not false-positive on echo comments', () => {
-    const r = run('bash-firewall.ts', hookStdin('Bash', { command: 'echo "rm -rf / is dangerous"' }), tmpDir)
+  it('does not false-positive on echo comments', async () => {
+    const r = await run('bash-firewall.ts', hookStdin('Bash', { command: 'echo "rm -rf / is dangerous"' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 })
@@ -178,25 +162,25 @@ describe('hooks/scope-gate.ts', () => {
   beforeEach(() => { tmpDir = mkdtempSync(join(tmpdir(), 'hook-scope-')) })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
-  it('AC-7.8: blocks writes outside scope_paths', () => {
+  it('AC-7.8: blocks writes outside scope_paths', async () => {
     initDb(tmpDir)
     addActiveTask(tmpDir, { scope_paths: '["src/"]' })
-    const r = run('scope-gate.ts', hookStdin('Write', { filePath: '/outside/test.ts' }), tmpDir)
+    const r = await run('scope-gate.ts', hookStdin('Write', { filePath: '/outside/test.ts' }), tmpDir)
     expect(r.exitCode).toBe(2)
     expect(r.stderr).toContain('outside allowed scope')
   })
 
-  it('allows writes within scope_paths', () => {
+  it('allows writes within scope_paths', async () => {
     initDb(tmpDir)
     addActiveTask(tmpDir, { scope_paths: '["src/"]' })
-    const r = run('scope-gate.ts', hookStdin('Write', { filePath: 'src/test.ts' }), tmpDir)
+    const r = await run('scope-gate.ts', hookStdin('Write', { filePath: 'src/test.ts' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('allows writes when no scope_paths set', () => {
+  it('allows writes when no scope_paths set', async () => {
     initDb(tmpDir)
     addActiveTask(tmpDir)
-    const r = run('scope-gate.ts', hookStdin('Write', { filePath: 'anything.ts' }), tmpDir)
+    const r = await run('scope-gate.ts', hookStdin('Write', { filePath: 'anything.ts' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 })
@@ -206,24 +190,24 @@ describe('hooks/git-push-gate.ts', () => {
   beforeEach(() => { tmpDir = mkdtempSync(join(tmpdir(), 'hook-push-')) })
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
-  it('AC-7.6: blocks push to main without ticket', () => {
-    const r = run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:main' }), tmpDir)
+  it('AC-7.6: blocks push to main without ticket', async () => {
+    const r = await run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:main' }), tmpDir)
     expect(r.exitCode).toBe(2)
     expect(r.stderr).toContain('BLOCKED')
   })
 
-  it('allows push to non-main branch', () => {
-    const r = run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:feature-x' }), tmpDir)
+  it('allows push to non-main branch', async () => {
+    const r = await run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:feature-x' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('allows non-push commands', () => {
-    const r = run('git-push-gate.ts', hookStdin('Bash', { command: 'git status' }), tmpDir)
+  it('allows non-push commands', async () => {
+    const r = await run('git-push-gate.ts', hookStdin('Bash', { command: 'git status' }), tmpDir)
     expect(r.exitCode).toBe(0)
   })
 
-  it('skips with NUTAUSIK_SKIP_HOOKS=1', () => {
-    const r = run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:main' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
+  it('skips with NUTAUSIK_SKIP_HOOKS=1', async () => {
+    const r = await run('git-push-gate.ts', hookStdin('Bash', { command: 'git push origin HEAD:main' }), tmpDir, { NUTAUSIK_SKIP_HOOKS: '1' })
     expect(r.exitCode).toBe(0)
   })
 })
@@ -234,7 +218,7 @@ describe('hooks/common.ts hook-scope logic', () => {
   afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
 
   it('hasActiveTask returns false for nonexistent DB', async () => {
-    const { hasActiveTask } = await import(`${HOOK_DIR}/common.js`)
+    const { hasActiveTask } = await import(`${HOOKS_DIR}/common.js`)
     expect(hasActiveTask(join(tmpDir, 'nonexistent.db'))).toBe(false)
   })
 })
