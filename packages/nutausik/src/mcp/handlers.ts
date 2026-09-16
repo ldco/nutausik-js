@@ -7,6 +7,7 @@ import type { SQLiteBackend } from '../backend/database.js'
 import * as crud from '../backend/crud.js'
 import * as queries from '../backend/queries.js'
 import * as serviceTask from '../service/task.js'
+import { taskProgress } from '../service/progress.js'
 import * as serviceSession from '../service/session.js'
 import * as serviceHierarchy from '../service/hierarchy.js'
 import * as serviceKnowledge from '../service/knowledge.js'
@@ -375,6 +376,12 @@ async function dispatch(name: string, args: Record<string, unknown>, be: SQLiteB
     case 'nutausik_task_step': {
       const msg = `Step ${Number(args.step_num)} completed`
       return crud.reasoningStepAdd(be, str(args.slug), Number(args.step_num), 'action', msg) + ''
+    }
+    case 'nutausik_task_progress': {
+      const task = crud.taskGet(be, str(args.slug))
+      if (!task) return 'Not found'
+      const records = crud.reasoningStepList(be, str(args.slug))
+      return JSON.stringify(taskProgress(task, records), null, 2)
     }
     case 'nutausik_reason_step': {
       const seq = Number(args.seq) || 0

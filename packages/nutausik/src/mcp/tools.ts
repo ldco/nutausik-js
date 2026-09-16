@@ -212,6 +212,10 @@ add('nutausik_task_step', 'Mark a plan step as done', {
   step_num: { type: 'number', description: 'Step number (1-based)' },
 }, ['slug', 'step_num'])
 
+add('nutausik_task_progress', "Where a task's plan stands: completed steps, the next step, and whether it is complete — the durable resume read model", {
+  slug: { type: 'string', description: 'Task slug' },
+}, ['slug'])
+
 add('nutausik_reason_step', 'Add a reasoning step', {
   slug: { type: 'string', description: 'Task slug' },
   kind: { type: 'string', enum: ['intent', 'premise', 'action', 'verification'], description: 'Step kind' },

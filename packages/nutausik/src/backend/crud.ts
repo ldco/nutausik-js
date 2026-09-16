@@ -322,3 +322,10 @@ export function reasoningStepAdd(be: SQLiteBackend, taskSlug: string, seq: numbe
   const result = be.db.prepare('INSERT INTO reasoning_steps (task_slug, seq, kind, content, created_at) VALUES (?, ?, ?, ?, ?)').run(taskSlug, seq, kind, content, now)
   return Number(result.lastInsertRowid)
 }
+
+/** Reasoning records for a task, oldest first — the durable step ledger. */
+export function reasoningStepList(be: SQLiteBackend, taskSlug: string): Array<{ kind: string; content: string }> {
+  return be.db
+    .prepare('SELECT kind, content FROM reasoning_steps WHERE task_slug = ? ORDER BY seq, id')
+    .all(taskSlug) as Array<{ kind: string; content: string }>
+}
