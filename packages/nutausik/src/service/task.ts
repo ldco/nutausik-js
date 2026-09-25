@@ -309,6 +309,21 @@ export function taskLog(be: SQLiteBackend, slug: string, message: string, phase?
   return `Logged to task '${slug}'.`
 }
 
+// The MCP/CLI layer hands task fields in camelCase (see mcp/handlers.ts
+// `taskFields`: acceptance_criteria -> acceptanceCriteria, scope_exclude ->
+// scopeExclude, call_budget -> callBudget, defect_of -> defectOf), while the DB
+// columns are snake_case and crud.taskUpdate filters by exactly those names.
+// taskAdd maps the aliases explicitly; taskUpdate used to pass them through, so
+// any aliased field was silently dropped — acceptance_criteria in particular,
+// which then made QG-0 block task_start with "no acceptance criteria" even
+// though the caller had just set it.
+const TASK_UPDATE_ALIASES: Record<string, string> = {
+  acceptanceCriteria: 'acceptance_criteria',
+  scopeExclude: 'scope_exclude',
+  callBudget: 'call_budget',
+  defectOf: 'defect_of',
+}
+
 export function taskUpdate(
   be: SQLiteBackend,
   slug: string,
@@ -319,7 +334,8 @@ export function taskUpdate(
 
   const updateFields: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(fields)) {
-    if (v !== undefined) updateFields[k] = v
+    if (v === undefined) continue
+    updateFields[TASK_UPDATE_ALIASES[k] ?? k] = v
   }
   if (Object.keys(updateFields).length === 0) return 'Nothing to update.'
   crud.taskUpdate(be, slug, updateFields)

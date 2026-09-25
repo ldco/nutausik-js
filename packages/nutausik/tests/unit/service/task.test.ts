@@ -200,3 +200,26 @@ describe('task log', () => {
     expect(() => task.taskLog(be, 't1', '')).toThrow(/Message is required/)
   })
 })
+
+describe('taskUpdate — field aliases', () => {
+  let be: SQLiteBackend
+  beforeEach(() => { be = createBE(); task.taskAdd(be, 't1', 'T1') })
+  afterEach(() => be.close())
+
+  it('persists camelCase aliases (acceptanceCriteria, scopeExclude)', () => {
+    // Regression: the MCP/CLI layer hands camelCase keys while crud.taskUpdate
+    // filters by snake_case column names, so these were silently dropped —
+    // acceptance_criteria first, which then blocked QG-0 at task_start.
+    task.taskUpdate(be, 't1', { acceptanceCriteria: 'Persisted AC', scopeExclude: 'vendor/**' })
+    const t = crud.taskGet(be, 't1')!
+    expect(t.acceptance_criteria).toBe('Persisted AC')
+    expect(t.scope_exclude).toBe('vendor/**')
+  })
+
+  it('still maps plain snake_case fields', () => {
+    task.taskUpdate(be, 't1', { goal: 'G', acceptance_criteria: 'AC' })
+    const t = crud.taskGet(be, 't1')!
+    expect(t.goal).toBe('G')
+    expect(t.acceptance_criteria).toBe('AC')
+  })
+})

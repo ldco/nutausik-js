@@ -117,6 +117,19 @@ describe('MCP — task lifecycle', () => {
     expect(r).toContain('updated')
   })
 
+  it('nutausik_task_update persists acceptance_criteria and unblocks QG-0', async () => {
+    // Regression: the MCP layer renames acceptance_criteria -> acceptanceCriteria
+    // while crud.taskUpdate filters by snake_case column names, so the field was
+    // silently dropped — task_show kept null and QG-0 then blocked task_start
+    // with "no acceptance criteria" although the caller had just set it.
+    await viaHandler('nutausik_task_add', { slug: 't1', title: 'T1', goal: 'G' })
+    await viaHandler('nutausik_task_update', { slug: 't1', acceptance_criteria: 'Persisted AC' })
+    const shown = JSON.parse(await viaHandler('nutausik_task_show', { slug: 't1' }))
+    expect(shown.acceptance_criteria).toBe('Persisted AC')
+    const started = await viaHandler('nutausik_task_start', { slug: 't1' })
+    expect(started).toContain('started')
+  })
+
   it('nutausik_task_log appends to log', async () => {
     await viaHandler('nutausik_task_add', { slug: 't1', title: 'T1' })
     const r = await viaHandler('nutausik_task_log', { slug: 't1', message: 'Working...' })

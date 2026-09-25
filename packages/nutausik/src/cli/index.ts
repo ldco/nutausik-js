@@ -205,6 +205,13 @@ export function main(): void {
       const be = openBackend()
       const clean: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(opts)) if (v !== undefined) clean[k] = v
+      // `--acceptance` is the CLI name; the service/DB field is acceptanceCriteria
+      // (-> acceptance_criteria). task add renames it here too — without this the
+      // update silently dropped it, exactly like the MCP path did.
+      if (clean.acceptance !== undefined) {
+        clean.acceptanceCriteria = clean.acceptance
+        delete clean.acceptance
+      }
       const result = serviceTask.taskUpdate(be, slug, clean)
       be.close()
       console.log(result)

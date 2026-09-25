@@ -105,12 +105,19 @@ describe('nutausik task lifecycle', () => {
   })
 
   it('AC-5.8: task update modifies fields', async () => {
-    await run(`task add my-task "My Task"`)
-    let r = await run(`task update my-task --goal "New goal"`)
+    await run(`task add my-task "My Task" --goal "Do it"`)
+    let r = await run(`task update my-task --goal "New goal" --acceptance "Persisted AC"`)
     expect(r.exitCode).toBe(0)
     expect(r.stdout).toContain('updated')
     r = await run('task show my-task')
     expect(r.stdout).toContain('New goal')
+    // Regression: `--acceptance` used to be dropped by task update (the CLI sent
+    // the key `acceptance`, the column is acceptance_criteria), which then blocked
+    // QG-0 with "no acceptance criteria" although the caller had just set it.
+    expect(r.stdout).toContain('Persisted AC')
+    const started = await run('task start my-task')
+    expect(started.exitCode).toBe(0)
+    expect(started.stdout).toContain('started')
   })
 
   it('AC-5.9/5.10: task log and logs', async () => {
