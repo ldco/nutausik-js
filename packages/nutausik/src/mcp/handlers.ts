@@ -17,7 +17,6 @@ import * as serviceHandoff from '../service/handoff.js'
 import * as serviceCoherence from '../service/coherence.js'
 import * as serviceLoopClose from '../service/loop-close.js'
 import { projectKeypair } from '../crypto/keys.js'
-import { searchWeb, fetchWeb, getContext, setContext, clearContext, clearCache } from '../providers/web-search.js'
 import { SkillManager } from '../skills/manager.js'
 import { StackRegistry } from '../stacks/registry.js'
 import { suggestModel } from '../model/routing.js'
@@ -348,24 +347,6 @@ async function dispatch(name: string, args: Record<string, unknown>, be: SQLiteB
       const ev = events.find(e => e.id === Number(args.id))
       return ev ? JSON.stringify(ev, null, 2) : `Event #${args.id} not found.`
     }
-
-    // ── Web Search ──
-    case 'nutausik_web_search': {
-      const results = await searchWeb(str(args.query), Number(args.count) || 5)
-      return JSON.stringify(results, null, 2)
-    }
-    case 'nutausik_web_fetch': {
-      const result = await fetchWeb(str(args.url))
-      return result.content
-    }
-    case 'nutausik_web_context': {
-      const action = str(args.action)
-      if (action === 'set') { setContext(str(args.context)); return 'Context set.' }
-      if (action === 'get') return getContext() || '(empty)'
-      if (action === 'clear') { clearContext(); return 'Context cleared.' }
-      return 'Invalid action. Use set, get, or clear.'
-    }
-    case 'nutausik_web_cache_clear': { clearCache(); return 'Cache cleared.' }
 
     // ── Task plan/step ──
     case 'nutausik_task_plan': {

@@ -186,21 +186,6 @@ add('nutausik_receipt_verify', 'Verify receipt', { receipt_json: { type: 'string
 add('nutausik_receipt_export', 'Export receipt', { task_slug: { type: 'string' } }, ['task_slug'])
 
 
-// ── Web Search (4 tools) ──────────────────────────────────────
-add('nutausik_web_search', 'Search the web via DuckDuckGo', {
-  query: { type: 'string', description: 'Search query' },
-  count: { type: 'number', description: 'Max results' },
-}, ['query'])
-add('nutausik_web_fetch', 'Fetch and extract readable content from a URL', {
-  url: { type: 'string' },
-}, ['url'])
-add('nutausik_web_context', 'Manage conversation context for search refinement', {
-  action: { type: 'string', enum: ['set', 'get', 'clear'] },
-  context: { type: 'string' },
-}, ['action'])
-add('nutausik_web_cache_clear', 'Clear the search result cache', {})
-
-
 // ── Task lifecycle — additional (4 tools) ──────────────────────
 add('nutausik_task_plan', 'Set plan steps for a task', {
   slug: { type: 'string', description: 'Task slug' },

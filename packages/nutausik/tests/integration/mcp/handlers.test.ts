@@ -372,28 +372,6 @@ describe('MCP — explore', () => {
   })
 })
 
-describe('MCP — web search (stub)', () => {
-  beforeEach(async () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'mcp-web-'))
-    await initProject()
-  })
-  afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }) })
-
-  it('nutausik_web_context set/get/clear', async () => {
-    let r = await viaHandler('nutausik_web_context', { action: 'set', context: 'test context' })
-    expect(r).toBe('Context set.')
-    r = await viaHandler('nutausik_web_context', { action: 'get' })
-    expect(r).toContain('test')
-    r = await viaHandler('nutausik_web_context', { action: 'clear' })
-    expect(r).toBe('Context cleared.')
-  })
-
-  it('nutausik_web_cache_clear', async () => {
-    const r = await viaHandler('nutausik_web_cache_clear', {})
-    expect(r).toBe('Cache cleared.')
-  })
-})
-
 describe('MCP — receipts & keys', () => {
   beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'mcp-krp-'))

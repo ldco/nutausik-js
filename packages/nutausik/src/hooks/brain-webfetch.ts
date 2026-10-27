@@ -7,7 +7,7 @@ async function main(): Promise<number> {
   if (process.env['NUTAUSIK_SKIP_HOOKS']) return 0
 
   const ctx = await parseHookInput()
-  if (ctx.tool_name !== 'nutausik_web_fetch' && ctx.tool_name !== 'webfetch') return 0
+  if (ctx.tool_name !== 'webfetch') return 0
 
   const content: string = String(ctx.tool_input.url ?? '')
   if (!content) return 0

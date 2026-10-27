@@ -4,7 +4,7 @@
 
 An engineering governance framework for AI coding agents. Enforces a disciplined workflow so agents don't skip planning, lose context, or close tasks without evidence. Hard gates the agent physically cannot skip — not suggestions it can ignore.
 
-[![v0.1.0](https://img.shields.io/badge/version-v0.1.0-blue.svg)]()
+[![v0.4.0](https://img.shields.io/badge/version-v0.4.0-blue.svg)]()
 [![signed receipts: ed25519](https://img.shields.io/badge/signed%20receipts-ed25519-6f42c1.svg)](packages/nutausik/src/crypto/)
 [![467 tests](https://img.shields.io/badge/tests-467-brightgreen.svg)]()
 [![coverage 77%](https://img.shields.io/badge/coverage-77%25-green.svg)]()
@@ -69,12 +69,11 @@ Three layers, strict separation: CLI never touches DB. Service validates. Backen
 | **Epic / Story hierarchy** | ✅ |
 | **Project memory** (FTS5 searchable) | ✅ |
 | **Verification pipeline** (filesize, stack dispatch, command gates) | ✅ |
-| **MCP server** (124 tools via `@modelcontextprotocol/sdk`) | ✅ |
+| **MCP server** (126 tools via `@modelcontextprotocol/sdk`) | ✅ |
 | **CLI** (~50 subcommands) | ✅ |
 | **Hooks** (17 lifecycle hooks: task gate, bash firewall, push gate, secret scan, etc.) | ✅ |
 | **Cross-platform crypto** (Python↔TS compatible) | ✅ |
 | **Model routing** (tier-based model suggestion) | ✅ |
-| **Web search** (DuckDuckGo provider) | ✅ |
 | **Risk scoring** (L3 review triggers) | ✅ |
 | **RENAR conformance** | ✅ |
 
@@ -86,7 +85,7 @@ Three layers, strict separation: CLI never touches DB. Service validates. Backen
 | Tests passing | 467 |
 | Line coverage | 77% |
 | Source files | 86 TypeScript (~16K lines) |
-| MCP tools | 123 registered |
+| MCP tools | 126 registered |
 | CLI commands | ~50 |
 | Hook scripts | 17 |
 | Stack definitions | 25 |

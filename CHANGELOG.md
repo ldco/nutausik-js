@@ -6,6 +6,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+- **Web tools removed from the MCP surface** — `nutausik_web_search`, `nutausik_web_fetch`, `nutausik_web_context`, `nutausik_web_cache_clear`, the `src/providers/` directory, and five dependencies (`jsdom`, `lru-cache`, `@mozilla/readability`, `cheerio`, `turndown`). The DuckDuckGo lite endpoint now answers automated requests with a `202` CAPTCHA challenge, so `web_search` returned an empty array for every query — a silent lie rather than an error. Web access belongs to the host (NoCowboy ships native `websearch` on Exa/Parallel and native `webfetch`); duplicating it behind a scraper was the bug.
 
 ### Documented
 - Agent vs Skill distinction — Skills load temporarily, agents run full sessions. Documentation is a skill, not an agent.

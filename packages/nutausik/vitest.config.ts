@@ -18,7 +18,6 @@ export default defineConfig({
         'src/gates/**/*.ts',
         'src/mcp/handlers.ts',
         'src/model/routing.ts',
-        'src/providers/**/*.ts',
         'src/renar/**/*.ts',
         'src/risk/**/*.ts',
         'src/service/**/*.ts',
